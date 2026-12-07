@@ -9,7 +9,7 @@ Build a local-first web application with a separate importer CLI.
 - Styling: component-level CSS with a responsive grid layout.
 - Validation: Zod schemas shared by the app and importer.
 - Tests: Vitest for domain logic and Playwright for the main user flows.
-- Importer: Node/TypeScript CLI using an HTML parser, JSON-LD extraction first, then AI extraction for missing or ambiguous fields.
+- Future importer: separate Node/TypeScript CLI using an HTML parser and JSON-LD extraction first; AI/local-model extraction is out of scope for the first app release.
 - Backup: JSON export/import of the complete local data model.
 
 Keep the domain logic independent from React so it can be tested without a browser:
@@ -57,16 +57,17 @@ importer/
 
 1. Build recipe list, search, create, edit, delete, and detail views.
 2. Add carb/protein classifications, tags, favourite status, last-used date, and cook count.
-3. Add favourite and frequency filters.
+3. Add favourite filters.
 4. Add ingredient normalization while preserving original display text.
 
 ### Phase 3: Planning engine
 
 1. Implement hard filters for required and avoided ingredients.
 2. Implement candidate selection and deterministic variety scoring.
-3. Add configurable recipe count, people, and default portions.
-4. Exclude duplicate recipes and recently rejected candidates according to the agreed rules.
-5. Add tests for constraint satisfaction and candidate exhaustion.
+3. Add configurable recipe count with two people and four default portions per recipe.
+4. Enforce no more than two recipes per week with the same carb or protein.
+5. Exclude duplicate recipes and recently rejected candidates according to the agreed rules.
+6. Add tests for constraint satisfaction and candidate exhaustion.
 
 ### Phase 4: Plan grid and replacement workflow
 
@@ -85,7 +86,7 @@ importer/
 4. Add manual item creation.
 5. Add selection, confirmation dialogs, Delete, Merge, and Add to pantry.
 6. Implement nuanced merge text such as `a handful + 300g`.
-7. Add clipboard copying that excludes provenance.
+7. Add a copy dialog with Copy and Copy-and-mark-cooked actions; exclude provenance from copied text.
 
 ### Phase 6: Pantry and history
 
@@ -93,18 +94,17 @@ importer/
 2. Implement pantry action from the shopping list.
 3. Save finalized plans by week/date.
 4. Build the History tab.
-5. Add plan reuse/copy and explicit “Mark as cooked” behaviour.
+5. Make historical plans read-only.
 6. Update recipe last-used and cook-count fields when a plan is marked cooked.
 
 ### Phase 7: Recipe importer
 
 1. Accept a URL list and site configuration.
 2. Fetch pages with rate limits and clear error reporting.
-3. Extract schema.org JSON-LD before using AI.
-4. Send only the required page content to a configurable AI provider.
-5. Validate and normalize the result.
-6. Produce a review file or review screen for low-confidence fields.
-7. Merge approved recipes into the local library without overwriting user edits.
+3. Extract schema.org JSON-LD before any optional local/manual extraction.
+4. Validate and normalize the result.
+5. Produce a review file or review screen for uncertain fields.
+6. Merge approved recipes into the local library without overwriting user edits.
 
 ### Phase 8: Quality and packaging
 
@@ -116,7 +116,7 @@ importer/
 
 ## Suggested implementation order for the first usable slice
 
-Recipe schemas → local persistence → recipe library → filters → plan generator → grid accept/reject flow → portion scaling → shopping list → pantry → history → importer.
+Recipe schemas → local persistence → recipe library → filters → plan generator → grid accept/reject flow → portion scaling → shopping list → pantry → read-only history → importer.
 
 The importer should come after the core app because it depends on the finalized recipe schema and because manually seeded recipes make the user experience testable earlier.
 
@@ -128,4 +128,4 @@ The importer should come after the core app because it depends on the finalized 
 - Keep recipe provenance separate from copied shopping-list text.
 - Store plan-time portions separately from a recipe's default servings.
 - Record user edits rather than replacing imported source data.
-- Make AI output reviewable and never trust it as valid structured data without schema validation.
+- Keep any future importer output reviewable and never trust extracted data without schema validation.
