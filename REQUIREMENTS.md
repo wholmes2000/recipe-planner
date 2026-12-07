@@ -9,9 +9,9 @@ A local-first meal-planning app that reduces the weekly mental load of deciding 
 - The app runs locally on the user's laptop.
 - Recipes are stored locally and remain usable without an internet connection.
 - The app selects recipes from the user's stored recipe library; it does not need AI for normal filtering, variety, replacement, or shopping-list generation.
-- A separate local recipe-import tool will scrape a user-provided list of recipe websites and use an AI model to extract structured recipe data into the local recipe data file.
+- A separate future recipe-import workflow may scrape a user-provided list of recipe websites and populate the local recipe data file; it is outside the first app release.
 - Every imported recipe must retain its source URL.
-- AI is optional for the app itself and must not be required for core planning functionality.
+- The app itself has no AI-provider dependency and must work offline.
 
 ## 3. Recipe library
 
@@ -41,7 +41,6 @@ Users must be able to search and filter by:
 - Required ingredient(s), where at least one selected recipe must contain each required ingredient.
 - Ingredients to avoid, where no selected recipe may contain an avoided ingredient.
 - Favourite recipes.
-- Cooking frequency: frequently cooked or infrequently cooked.
 - Dietary and user-defined tags.
 - Optional cooking/preparation time.
 
@@ -52,13 +51,13 @@ The app must show a useful empty-state explanation when filters are incompatible
 Users must be able to configure:
 
 - Number of recipes for the plan; default 5.
-- Number of people.
-- Default portions per recipe; default 4.
+- People are always 2 by default and are not a planning input in the first release.
+- Default portions per recipe: 4.
 - Required ingredients.
 - Ingredients to avoid.
 - Variety preference.
 
-The generator should favour variety across carbs and proteins and avoid repeating recently cooked recipes. It should satisfy hard constraints before optimizing soft preferences. The variety algorithm must be deterministic enough to be understandable and testable.
+The generator must allow no more than two recipes per week with the same carb and no more than two recipes per week with the same protein. It should satisfy hard constraints before optimizing soft preferences. The variety algorithm must be deterministic enough to be understandable and testable.
 
 The generated recipes must appear together in a grid.
 
@@ -72,7 +71,7 @@ Each recipe tile must show:
 - Accept/tick control.
 - Reject/cross control.
 
-Portions default to 4 and changing them must scale that recipe's shopping-list quantities. The app must not perform unit conversion.
+Portions default to 4 for two people. Changing portions on a tile must scale that recipe's shopping-list quantities. The app must not perform unit conversion.
 
 When a recipe is accepted, its tile remains in place with a green outline.
 
@@ -103,6 +102,8 @@ The shopping list must:
 - Support merging items without attempting mathematical unit conversion. If quantities are incompatible, preserve the nuance, for example `a handful + 300g`.
 - Allow individual items to be removed if already owned.
 - Allow copying the list to the clipboard, one item per line.
+- Open a copy dialog with two actions: `Copy` and `Copy and mark recipes as cooked`.
+- `Copy and mark recipes as cooked` must update each plan recipe's last-used date and cook count before copying.
 - Exclude recipe tallies and references from copied text; only the editable shopping item text is copied.
 - Persist shopping-list edits for the saved weekly plan.
 
@@ -116,7 +117,7 @@ The app must include a Pantry tab where users can:
 - Add items manually.
 - Remove items.
 - Add selected shopping-list items to the pantry after confirmation.
-- Optionally exclude pantry items from future shopping lists.
+- Pantry items are excluded from the shopping list.
 
 The pantry should store item names and optional notes. Quantity tracking is out of scope unless explicitly added later.
 
@@ -127,19 +128,17 @@ The app must include a History tab that:
 - Shows saved weekly plans grouped by week/date.
 - Shows the recipes selected for each week and their final portions.
 - Shows the final edited shopping list for each week.
-- Allows opening a previous plan.
+- Allows opening a previous plan in read-only mode.
 - Records when a recipe was cooked, updating last-used date and cook count.
-- Allows copying or reusing a previous plan.
-
-The behaviour of reopening a historical plan versus creating a copy must be defined before implementation.
+- Historical plans cannot be edited or copied in the first release.
 
 ## 10. Recipe import pipeline
 
-The recipe importer is a separate local workflow, not a required in-app screen.
+The recipe importer is a separate future workflow, not a required in-app screen or first-release dependency.
 
 - Input: a list of approved recipe website URLs or site patterns.
 - Fetch and parse pages locally, subject to each site's terms, robots rules, and technical limits.
-- Use an AI model to extract structured data into the recipe schema.
+- It may use a local/manual extraction process to extract structured data into the recipe schema.
 - Validate required fields and flag uncertain classifications for review.
 - Deduplicate by canonical URL and, where possible, recipe name.
 - Write or merge the result into the local recipe data file.
@@ -159,21 +158,14 @@ The recipe importer is a separate local workflow, not a required in-app screen.
 
 1. App format: local browser app, desktop app, or both. Recommended: local browser app first, with IndexedDB or SQLite-backed persistence.
 2. Recipe quantity model: ingredient quantities need a clear schema for ranges, “to taste”, fractional values, and text-only quantities.
-3. Frequency thresholds: define “frequently” and “infrequently”, for example frequently = cooked at least 4 times or within the top 25%.
-4. Required-ingredient semantics: must every required ingredient appear in at least one recipe, or must all appear in every recipe? Recommended: each required ingredient appears in at least one selected recipe.
-5. Variety rules: define hard limits, such as maximum two recipes per carb/protein, versus a soft scoring preference.
-6. Rejection and replacement: whether a rejected recipe may be offered again during the same planning session. Recommended: no, unless the candidate pool is exhausted.
-7. Merge semantics: whether Merge creates one item with concatenated text, asks the user to edit the result, or keeps recipe provenance separately. Recommended: concatenate quantities and prompt for the resulting item text.
-8. Pantry behaviour: whether pantry items are merely remembered or automatically removed from every future shopping list.
-9. Cooking event: whether saving a plan marks recipes as cooked, or whether the user needs a separate “Mark as cooked” action.
-10. History editing: whether reopening a week edits the original or creates a copy. Recommended: create a copy by default.
-11. Importer AI provider and credentials: local model versus hosted API, and where the key is stored. Recommended: provider adapter with a local/manual review step.
-12. Website scraping policy: confirm the supplied sites permit automated access and decide how paywalls, JavaScript-rendered pages, and rate limits are handled.
-13. Multiple ingredients with the same name but different forms: for example fresh garlic versus garlic powder. Recommended: preserve separate normalized forms unless the user explicitly merges them.
+3. Required-ingredient semantics: must every required ingredient appear in at least one recipe, or must all appear in every recipe? Recommended: each required ingredient appears in at least one selected recipe.
+4. Rejection and replacement: whether a rejected recipe may be offered again during the same planning session. Recommended: no, unless the candidate pool is exhausted.
+5. Website scraping policy for the future importer: confirm the supplied sites permit automated access and decide how paywalls, JavaScript-rendered pages, and rate limits are handled.
+6. Multiple ingredients with the same name but different forms: for example fresh garlic versus garlic powder. Recommended: preserve separate normalized forms unless the user explicitly merges them.
 
 ## 13. Acceptance criteria for the first usable release
 
-- A user can import or create recipes and filter them by carb, protein, favourites, frequency, required ingredients, and avoided ingredients.
+- A user can import or create recipes and filter them by carb, protein, favourites, required ingredients, and avoided ingredients.
 - A user can generate a configurable plan with varied recipes and see all slots at once.
 - A user can adjust portions per tile, accept recipes, reject recipes, auto-replace, manually replace, and undo.
 - A user can produce, edit, add to, merge, delete, pantry-save, and copy a shopping list.
